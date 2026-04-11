@@ -47,7 +47,11 @@ export default function ExportShareSection({
   ---------------------------------------------- */
   const mapsLink = `https://maps.google.com/?q=${station.lat},${station.lon}`;
 
-  const weatherSummary = `${weather.windspeed} kt ${weather.winddirection}°, ${weather.visibility} km vis, ${weather.temperature}°C`;
+  const weatherSummary =
+    `${weather.current_weather.windspeed} kt ` +
+    `${weather.current_weather.winddirection}°, ` +
+    `${weather.visibility} km vis, ` +
+    `${weather.current_weather.temperature}°C`;
 
   const hw = tideAnalysis.closestHigh
     ? `${tideAnalysis.closestHigh.time} (${tideAnalysis.closestHigh.height} m)`
@@ -57,11 +61,12 @@ export default function ExportShareSection({
     ? `${tideAnalysis.closestLow.time} (${tideAnalysis.closestLow.height} m)`
     : "N/A";
 
+  /* ---------------------------------------------
+     Equipment summary (ONLY torches + lifejackets)
+  ---------------------------------------------- */
   const equipmentList = [];
   if (equipment.torches) equipmentList.push("Torches");
-  if (equipment.lifeJackets) equipmentList.push("Life Jackets");
-  if (equipment.smb) equipmentList.push("SMB");
-  if (equipment.skipperApproval) equipmentList.push("Skipper Approval");
+  if (equipment.lifejackets) equipmentList.push("Lifejackets");
 
   const equipmentSummary = equipmentList.length ? equipmentList.join(", ") : "None";
   const categorySummary = categories.length ? categories.join(", ") : "None";
@@ -169,9 +174,9 @@ ${notes || "None"}
           <p><strong>Low Water:</strong> {lw}</p>
 
           <h2>Weather</h2>
-          <p><strong>Wind:</strong> {weather.windspeed} kt {weather.winddirection}°</p>
+          <p><strong>Wind:</strong> {weather.current_weather.windspeed} kt {weather.current_weather.winddirection}°</p>
           <p><strong>Visibility:</strong> {weather.visibility} km</p>
-          <p><strong>Temperature:</strong> {weather.temperature}°C</p>
+          <p><strong>Temperature:</strong> {weather.current_weather.temperature}°C</p>
 
           <h2>Risk</h2>
           <p><strong>Risk Level:</strong> {risk.level}</p>

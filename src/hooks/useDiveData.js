@@ -1,6 +1,7 @@
 // PATH: src/hooks/useDiveData.js
 
 import { useEffect, useState } from "react";
+import { API_BASE } from "../api/config";
 
 export default function useDiveData({ station, date, time }) {
   const [conditions, setConditions] = useState({
@@ -15,7 +16,21 @@ export default function useDiveData({ station, date, time }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!station || !date || !time) return;
+    console.log("useDiveData received station:", station);
+
+    // Validate station BEFORE calling API
+    if (
+      !station ||
+      station.lat == null ||
+      station.lon == null ||
+      isNaN(station.lat) ||
+      isNaN(station.lon)
+    ) {
+      console.warn("useDiveData: Invalid station object", station);
+      return;
+    }
+
+    if (!date || !time) return;
 
     async function fetchData() {
       setLoading(true);
@@ -24,13 +39,23 @@ export default function useDiveData({ station, date, time }) {
       try {
         const isoTime = `${date}T${time}`;
 
+        // Determine night mode (simple rule: after 20:00)
+        const hour = Number(time.split(":")[0]);
+        const night = hour >= 20;
+
+        // NEW: station.shortName is required by Worker
+        const stationName = station.shortName || station.name;
+
         const url =
-          `https://my-dive-worker.johnwilbennett.workers.dev/diveplan` +
+          `${API_BASE}/diveplan` +
           `?lat=${station.lat}` +
           `&lon=${station.lon}` +
-          `&time=${isoTime}` +
-          `&dive_type=${station.diveType || "shore"}` +
-          `&night=${station.night || false}`;
+          `&time=${encodeURIComponent(isoTime)}` +
+          `&dive_type=shore` +               // Worker expects this
+          `&night=${night}` +                 // Worker expects this
+          `&station=${encodeURIComponent(stationName)}`; // FIXED
+
+        console.log("Fetching:", url);
 
         const res = await fetch(url);
         if (!res.ok) throw new Error("Worker returned an error");
@@ -82,11 +107,7 @@ export default function useDiveData({ station, date, time }) {
         ---------------------------------------------- */
         const requirements = data.requirements || {
           torchesRequired: false,
-          drysuitRecommended: false,
-          boatBriefingRequired: false,
-          smbRequired: false,
-          lifejacketsRequired: false,
-          skipperApprovalRequired: false
+          lifejacketsRequired: false
         };
 
         setConditions({
@@ -98,6 +119,7 @@ export default function useDiveData({ station, date, time }) {
         });
 
       } catch (err) {
+        console.error("useDiveData error:", err);
         setError(err.message || "Failed to load dive data.");
       } finally {
         setLoading(false);
